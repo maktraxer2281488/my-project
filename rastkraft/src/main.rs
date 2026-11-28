@@ -29,6 +29,7 @@ mod skins;
 mod structures;
 mod touch;
 mod guide;
+mod ioskb;
 mod packs;
 mod ui;
 mod workers;
@@ -3900,6 +3901,10 @@ fn depth_target_ok() -> bool {
         if !cfg!(any(target_os = "android", target_os = "ios")) {
             return true;
         }
+        // iOS: кадр в текстуре с глубиной выходит чёрным — рисуем прямо на экран
+        if cfg!(target_os = "ios") {
+            return false;
+        }
         let get = |name| unsafe {
             let p = macroquad::miniquad::gl::glGetString(name);
             if p.is_null() { String::new() } else { std::ffi::CStr::from_ptr(p as *const _).to_string_lossy().into_owned() }
@@ -4451,8 +4456,10 @@ async fn amain() {
         }
         // экранная клавиатура там, где вводят текст
         let want_kb = app.settings.touch && matches!(app.screen, Screen::Chat | Screen::NewWorld | Screen::Relay | Screen::RecipeBook | Screen::Multiplayer);
-        if want_kb != app.keyboard_shown {
-            macroquad::miniquad::window::show_keyboard(want_kb);
+        // на iOS клавиатуру можно закрыть свайпом — касание экрана открывает её снова
+        let retap = cfg!(target_os = "ios") && want_kb && touches().iter().any(|t| t.phase == TouchPhase::Started);
+        if want_kb != app.keyboard_shown || retap {
+            ioskb::show(want_kb);
             app.keyboard_shown = want_kb;
         }
         app.last_mouse = mouse;
