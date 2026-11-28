@@ -12,6 +12,12 @@ pub fn data_dir() -> PathBuf {
         let _ = std::fs::create_dir_all(&d);
         return d;
     }
+    if cfg!(target_os = "ios") {
+        // на iPhone рядом с программой писать нельзя — сохранения в «Документах» приложения
+        let d = std::env::var("HOME").map(PathBuf::from).unwrap_or_else(|_| ".".into()).join("Documents");
+        let _ = std::fs::create_dir_all(&d);
+        return d;
+    }
     std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())).unwrap_or_else(|| ".".into())
 }
 

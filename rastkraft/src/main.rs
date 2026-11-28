@@ -66,8 +66,8 @@ fn window_conf() -> macroquad::conf::Conf {
             window_width: std::env::var("RK_W").ok().and_then(|v| v.parse().ok()).unwrap_or(1280),
             window_height: std::env::var("RK_H").ok().and_then(|v| v.parse().ok()).unwrap_or(720),
             window_resizable: true,
-            fullscreen: cfg!(target_os = "android"),
-            high_dpi: cfg!(target_os = "android"),
+            fullscreen: cfg!(any(target_os = "android", target_os = "ios")),
+            high_dpi: cfg!(any(target_os = "android", target_os = "ios")),
             icon: Some(macroquad::miniquad::conf::Icon {
                 small: *include_bytes!("../assets/icon/icon16.rgba"),
                 medium: *include_bytes!("../assets/icon/icon32.rgba"),
@@ -3897,7 +3897,7 @@ fn player_light(g: &Game) -> f32 {
 fn depth_target_ok() -> bool {
     static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *OK.get_or_init(|| {
-        if !cfg!(target_os = "android") {
+        if !cfg!(any(target_os = "android", target_os = "ios")) {
             return true;
         }
         let get = |name| unsafe {
